@@ -1,20 +1,39 @@
 
-import pandas as pd
+import math
+from pathlib import Path
+
 import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
-from pathlib import Path
-import math
+import pandas as pd
+
+
+# 项目根目录：当前 Python 文件所在的目录
+PROJECT_ROOT = Path(__file__).resolve().parent
+
+# 数据目录
+DATA_DIR = PROJECT_ROOT / "data"
 
 
 def calculate_metrics(returns, equity):
     """根据每日收益率和累计净值计算风险收益指标。"""
 
+    if len(returns) == 0 or len(equity) == 0:
+        raise ValueError("收益率或累计净值数据为空。")
+
+    if returns.isna().any() or equity.isna().any():
+        raise ValueError("收益率或累计净值数据存在空值。")
+
+    if (equity <= 0).any():
+        raise ValueError("累计净值必须大于 0。")
+
     periods = max(len(equity) - 1, 1)
+
     annual_return = equity.iloc[-1] ** (252 / periods) - 1
 
     annual_volatility = returns.std(ddof=1) * math.sqrt(252)
 
     daily_std = returns.std(ddof=1)
+
     if daily_std == 0 or pd.isna(daily_std):
         sharpe = float("nan")
     else:
@@ -28,35 +47,75 @@ def calculate_metrics(returns, equity):
 
 
 def main():
-    # 读取回测结果
-    file_path = Path("data") / "ccb_601939_backtest.csv"
+    """读取回测结果，计算绩效指标并绘制净值曲线。"""
+
+    # 1. 检查回测数据文件
+    file_path = DATA_DIR / "ccb_601939_backtest.csv"
+
+    if not file_path.exists():
+        raise FileNotFoundError(
+            f"找不到回测结果文件：{file_path}\n"
+            "请先运行 backtest.py。"
+        )
+
+    # 2. 读取离线回测结果
     df = pd.read_csv(file_path)
 
-    # 转换数据类型
-    df["date"] = pd.to_datetime(df["date"])
-    df["strategy_return"] = pd.to_numeric(
-        df["strategy_return"], errors="raise"
-    )
-    df["strategy_equity"] = pd.to_numeric(
-        df["strategy_equity"], errors="raise"
-    )
-    df["buy_hold_equity"] = pd.to_numeric(
-        df["buy_hold_equity"], errors="raise"
-    )
+    if df.empty:
+        raise ValueError("回测结果文件为空，无法计算绩效指标。")
+
+    required_columns = [
+        "date",
+        "close",
+        "strategy_return",
+        "strategy_equity",
+        "buy_hold_equity",
+    ]
+
+    missing_columns = [
+        column for column in required_columns
+        if column not in df.columns
+    ]
+
+    if missing_columns:
+        raise ValueError(
+            f"回测结果缺少必要字段：{missing_columns}"
+        )
+
+    # 3. 转换数据类型
+    df["date"] = pd.to_datetime(df["date"], errors="raise")
+
+    numeric_columns = [
+        "close",
+        "strategy_return",
+        "strategy_equity",
+        "buy_hold_equity",
+    ]
+
+    for column in numeric_columns:
+        df[column] = pd.to_numeric(
+            df[column],
+            errors="raise"
+        )
+
+    if df[numeric_columns].isna().any().any():
+        raise ValueError("回测结果的数值字段存在空值。")
+
+    # 4. 计算买入并持有每日收益率
     df["buy_hold_return"] = df["close"].pct_change().fillna(0)
 
-    # 计算风险收益指标
+    # 5. 计算风险收益指标
     strategy_metrics = calculate_metrics(
         df["strategy_return"],
-        df["strategy_equity"]
+        df["strategy_equity"],
     )
 
     buy_hold_metrics = calculate_metrics(
         df["buy_hold_return"],
-        df["buy_hold_equity"]
+        df["buy_hold_equity"],
     )
 
-    # 打印指标比较
+    # 6. 打印指标比较
     print("===== 风险收益指标比较 =====")
     print("指标                         双均线策略       买入并持有")
     print("-" * 58)
@@ -69,7 +128,9 @@ def main():
     ]
 
     for label, strategy_value, benchmark_value in zip(
-        labels, strategy_metrics, buy_hold_metrics
+        labels,
+        strategy_metrics,
+        buy_hold_metrics,
     ):
         if label == "夏普比率":
             strategy_text = f"{strategy_value:.2f}"
@@ -84,25 +145,30 @@ def main():
             f"{benchmark_text:>16}"
         )
 
-    # 保存每日绩效数据
-    output_csv = Path("data") / "ccb_601939_performance.csv"
-    df.to_csv(output_csv, index=False, encoding="utf-8-sig")
+    # 7. 保存每日绩效数据
+    output_csv = DATA_DIR / "ccb_601939_performance.csv"
 
-    # 绘制净值曲线
+    df.to_csv(
+        output_csv,
+        index=False,
+        encoding="utf-8-sig",
+    )
+
+    # 8. 绘制净值曲线
     fig, ax = plt.subplots(figsize=(13, 6.5))
 
     ax.plot(
         df["date"],
         df["strategy_equity"],
         label="MA5 / MA20 Strategy",
-        linewidth=1.8
+        linewidth=1.8,
     )
 
     ax.plot(
         df["date"],
         df["buy_hold_equity"],
         label="Buy and Hold",
-        linewidth=1.8
+        linewidth=1.8,
     )
 
     # 标注最终净值
@@ -114,7 +180,7 @@ def main():
         xy=(df["date"].iloc[-1], strategy_final),
         xytext=(8, 0),
         textcoords="offset points",
-        va="center"
+        va="center",
     )
 
     ax.annotate(
@@ -122,20 +188,25 @@ def main():
         xy=(df["date"].iloc[-1], buy_hold_final),
         xytext=(8, 0),
         textcoords="offset points",
-        va="center"
+        va="center",
     )
 
     ax.set_title(
         "CCB 601939 - Equity Curve",
         fontsize=15,
-        pad=14
+        pad=14,
     )
+
     ax.set_xlabel("Date")
     ax.set_ylabel("Equity (Initial = 1.0)")
 
-    # 每三个月显示一个日期刻度，避免拥挤
-    ax.xaxis.set_major_locator(mdates.MonthLocator(interval=3))
-    ax.xaxis.set_major_formatter(mdates.DateFormatter("%Y-%m"))
+    # 每三个月显示一个日期刻度
+    ax.xaxis.set_major_locator(
+        mdates.MonthLocator(interval=3)
+    )
+    ax.xaxis.set_major_formatter(
+        mdates.DateFormatter("%Y-%m")
+    )
 
     ax.legend(loc="upper left")
     ax.grid(axis="y", alpha=0.25)
@@ -143,17 +214,19 @@ def main():
     fig.autofmt_xdate(rotation=30)
     fig.tight_layout()
 
-    # 保存高清图片
-    output_png = Path("data") / "equity_curve.png"
+    # 9. 保存高清净值曲线图片
+    output_png = DATA_DIR / "equity_curve.png"
+
     fig.savefig(
         output_png,
         dpi=200,
-        bbox_inches="tight"
+        bbox_inches="tight",
     )
+
     plt.close(fig)
 
-    print("\n每日指标数据已保存：", output_csv.resolve())
-    print("净值曲线图片已保存：", output_png.resolve())
+    print("\n每日指标数据已保存：", output_csv)
+    print("净值曲线图片已保存：", output_png)
 
 
 if __name__ == "__main__":
