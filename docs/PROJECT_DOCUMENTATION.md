@@ -1,91 +1,83 @@
-# QuantLab：A-share Moving Average Crossover Backtesting Project
+QuantLab：A-Share Moving Average Crossover Backtesting Project
 
-## 1. Project overview
+1. Project Overview
 
-QuantLab is a Python-based quantitative research project that downloads,
-validates, processes and backtests historical A-share market data. The
-current example uses China Construction Bank (建设银行, ticker `601939`)
-and a dual moving-average crossover strategy.
+QuantLab is a Python-based quantitative research project for downloading, validating, processing and backtesting historical A-share market data.
 
-The project is intended to demonstrate a reproducible research workflow:
-data acquisition → data validation → indicator calculation → signal
-generation → backtesting → performance analysis.
+The current research example uses China Construction Bank (建设银行, ticker 601939.SH) and a dual moving-average crossover strategy.
 
-**Important:** The current backtest is an educational/research
-implementation, not investment advice or a claim of a profitable trading
-system. On the current sample, the dual moving-average strategy
-underperformed the buy-and-hold benchmark.
+The project demonstrates a reproducible quantitative research workflow:
 
-## 2. Strategy and execution assumptions
+Data acquisition → Data validation → Indicator calculation → Signal generation → Backtesting → Performance analysis.
+
+This project is intended for programming practice and quantitative research demonstration. It is not investment advice or a claim of a profitable trading system.
+
+On the current sample, the dual moving-average strategy underperformed the buy-and-hold benchmark.
+
+2. Strategy and Execution Assumptions
 
 The strategy uses two simple moving averages:
 
--   Short moving average: MA5, the rolling mean of the most recent 5
-    closing prices.
--   Long moving average: MA20, the rolling mean of the most recent 20
-    closing prices.
--   Golden cross: MA5 crosses from at or below MA20 to above MA20; this
-    generates a buy signal.
--   Death cross: MA5 crosses from at or above MA20 to below MA20; this
-    generates a sell signal.
+* Short moving average: MA5, calculated from the latest 5 closing prices.
+* Long moving average: MA20, calculated from the latest 20 closing prices.
+* Golden cross: MA5 crosses above MA20, generating a buy signal.
+* Death cross: MA5 crosses below MA20, generating a sell signal.
 
-To avoid using information that would not have been available at the
-time of execution, the signal is shifted by one trading day. A signal
-calculated from the previous trading day's data is executed at the next
-trading day's open, as implemented in the backtest.
+Signals are generated using closing-price information and shifted by one trading day. Orders are executed at the next trading day’s opening price.
 
-The implementation models a long-only strategy. It does not currently
-include commissions, stamp duty, slippage, market impact, dividends or
-other corporate-action cash flows. The final open position is valued
-using the final available closing price. These assumptions can
-materially affect reported results and should be stated when
-interpreting the backtest.
+The backtest uses a long-only trading model.
 
-## 3. Data
+The final open position is valued using the closing price of the final available trading day.
 
--   Instrument: China Construction Bank (建设银行), `601939`.
--   Data file: `data/ccb_601939.csv`.
--   Sample period: 2023-01-03 through 2026-10-28 (based on the current
-    local dataset).
--   Observations: 923 rows (based on the current local dataset).
--   Fields: `date`, `open`, `high`, `low`, `close`, `volume`.
--   Data interface: AKShare; the project downloads the data and saves it
-    locally before subsequent analysis.
+The current implementation does not include:
 
-The main backtest uses the unadjusted dataset `ccb_601939.csv`. An
-optional forward-adjusted download script is included as a separate
-utility; its output is not required for the current main backtest. The
-adjusted-data download previously encountered a remote connection
-failure, so no adjusted file is assumed to exist.
+* Brokerage commissions.
+* Stamp duty.
+* Slippage and market impact.
+* Dividend reinvestment or other corporate-action cash flows.
 
-### Data source and attribution
+These assumptions may materially affect the reported results.
 
-Market data is retrieved through the AKShare Python package. AKShare is
-an open-source data interface; the upstream project is available at:
+3. Data
+
+* Instrument: China Construction Bank (建设银行), 601939.
+* Main data file: data/ccb_601939.csv.
+* Data period: 2023-01-03 to 2026-10-28.
+* Number of observations: 923.
+* Fields: date, open, high, low, close, volume.
+* Data interface: AKShare.
+
+The historical market data is downloaded through AKShare and saved locally as a CSV file. Subsequent analysis scripts read the local dataset.
+
+The main backtest uses unadjusted historical prices. An optional forward-adjusted data download script is also included, but adjusted data is not required by the current main workflow. The previous adjusted-data download attempt encountered a remote connection failure, so no adjusted dataset is assumed to exist.
+
+Data Source and Attribution
+
+Market data is accessed through the AKShare Python package.
+
+Upstream project:
 
 https://github.com/akfamily/akshare
 
-The market data itself is provided by the upstream data source accessed
-through AKShare, not authored by this project. Users should review the
-upstream provider's terms and verify data suitability before using it
-for research or other purposes.
+The market data is supplied by the upstream data provider accessed through AKShare and is not authored by this project.
 
-The moving-average crossover rule is a conventional technical-analysis
-rule. The project code was implemented for this exercise with
-AI-assisted development; it should not be represented as a verbatim
-reproduction of a particular third-party source unless such a source is
-separately documented.
+The moving-average crossover rule is a conventional technical-analysis method. The implementation was developed for this exercise with AI-assisted development and is not claimed to be a verbatim reproduction of a specific third-party source.
 
-## 4. Project structure
+4. Project Structure
 
-``` text
 QuantLab/
 ├── data/
 │   ├── ccb_601939.csv
+│   ├── ccb_601939_ma.csv
 │   ├── ccb_601939_signals.csv
 │   ├── ccb_601939_backtest.csv
+│   ├── ccb_601939_returns.csv
 │   ├── ccb_601939_performance.csv
 │   └── equity_curve.png
+├── docs/
+│   └── PROJECT_DOCUMENTATION.md
+├── source/
+│   └── SOURCE_NOTES.md
 ├── tests/
 │   ├── test_backtest.py
 │   └── test_backtest_logic.py
@@ -104,173 +96,170 @@ QuantLab/
 ├── pytest.ini
 ├── README.md
 └── PROJECT_SUMMARY.md
-```
 
-The list above describes the expected/current project layout. Some
-generated data files are created by running the scripts and may not be
-present in a fresh checkout until the workflow is run.
+Generated CSV files and the equity-curve image are produced by running the corresponding scripts.
 
-### Main modules
+Main Modules
 
-  -----------------------------------------------------------------------
-  File                                Responsibility
-  ----------------------------------- -----------------------------------
-  `download_data.py`                  Downloads the main historical
-                                      dataset and saves it under `data/`.
+File	Responsibility
+download_data.py	Downloads historical market data and saves it under data/.
+download_adjusted_data.py	Optional utility for downloading forward-adjusted data.
+check_data.py	Checks required columns, missing values, duplicate dates, date order and numeric validity.
+moving_average.py	Calculates MA5 and MA20.
+signals.py	Generates golden-cross and death-cross signals with next-day execution alignment.
+backtest.py	Simulates the long-only strategy and generates daily backtest results.
+performance.py	Calculates risk and return statistics and generates the equity-curve chart.
+trade_tools.py	Provides a reusable trade profit and return calculation helper.
+tests/	Contains automated tests for backtest outputs and core strategy logic.
+examples/	Contains an example return-calculation script.
 
-  `download_adjusted_data.py`         Optional utility for downloading
-                                      forward-adjusted data into a
-                                      separate file.
+5. Environment Setup
 
-  `check_data.py`                     Checks required columns, missing
-                                      values, duplicate dates, date order
-                                      and basic numeric validity.
+The project was developed and tested on Windows using Python 3.11 in a Conda environment.
 
-  `moving_average.py`                 Calculates MA5 and MA20 and saves
-                                      the indicator dataset.
+Both Miniconda and Anaconda can be used.
 
-  `signals.py`                        Identifies golden-cross and
-                                      death-cross signals, with next-day
-                                      execution alignment.
+Create the environment:
 
-  `backtest.py`                       Simulates the long-only strategy
-                                      and writes daily backtest results.
-
-  `performance.py`                    Calculates and compares risk/return
-                                      statistics and creates the
-                                      equity-curve chart.
-
-  `trade_tools.py`                    Provides a reusable trade profit
-                                      and return calculation helper.
-
-  `tests/`                            Contains automated tests for data
-                                      outputs and key backtest logic.
-
-  `requirements.txt`                  Lists Python package dependencies.
-
-  `quantlab_environment.yml`          Defines a portable Conda
-                                      environment baseline.
-  -----------------------------------------------------------------------
-
-## 5. Environment setup
-
-The project was developed and tested on Windows with Python 3.11 in a
-Conda environment. Both Miniconda and Anaconda can be used.
-
-Create and activate the environment:
-
-``` bash
 conda env create -f quantlab_environment.yml
+
+Activate the environment:
+
 conda activate quantlab
-```
 
-Install project dependencies:
+Install dependencies:
 
-``` bash
 python -m pip install -r requirements.txt
-```
 
-If the environment already exists, activate it and install/update
-dependencies with the same `pip install` command.
+If the environment already exists, activate it and install the dependencies using the same pip command.
 
-## 6. Run the workflow
+6. Run the Workflow
 
-Run commands from the project root directory:
+Run the following commands from the project root directory.
 
-``` bash
+Step 1: Download Historical Data
+
 python download_data.py
+
+This step requires an internet connection.
+
+Step 2: Validate Data
+
 python check_data.py
+
+Step 3: Calculate Moving Averages
+
 python moving_average.py
+
+Step 4: Generate Trading Signals
+
 python signals.py
+
+Step 5: Run Backtest
+
 python backtest.py
+
+Step 6: Calculate Performance
+
 python performance.py
-```
 
-Run automated tests:
+Step 7: Run Automated Tests
 
-``` bash
 pytest -v
-```
 
-The download step requires network access. Once the data has been saved
-locally, the downstream analysis scripts read the local CSV file.
+After historical data has been downloaded and saved locally, the downstream analysis scripts use the local CSV file rather than requiring repeated online data requests.
 
-## 7. Current validation and results
+7. Data Validation and Backtest Results
 
-The current local dataset passed the data checks:
+Data Validation
 
--   923 rows.
--   Date range: 2023-01-03 to 2026-10-28.
--   No missing values in the checked fields.
--   No duplicate dates.
--   Dates in ascending order.
--   No non-positive prices or negative trading volume detected.
+The current local dataset passed the following checks:
 
-The automated test suite completed successfully with **9 passed**.
+* 923 observations.
+* Date range: 2023-01-03 to 2026-10-28.
+* No missing values in the checked fields.
+* No duplicate dates.
+* Dates are in ascending order.
+* No non-positive prices detected.
+* No negative trading volume detected.
 
-### Backtest results currently observed
+Automated Tests
 
-  Metric                    Dual MA strategy   Buy and hold
-  ----------------------- ------------------ --------------
-  Annualized return                    7.20%         22.33%
-  Annualized volatility               16.22%         19.89%
-  Sharpe ratio                          0.51           1.11
-  Maximum drawdown                   -21.11%        -16.36%
-  Cumulative return                   28.95%        109.06%
+The automated test suite completed successfully:
 
-These values are the results from the current local run and depend on
-the dataset, assumptions and implementation. The strategy underperformed
-buy and hold in both cumulative return and the reported Sharpe ratio,
-and its maximum drawdown was larger in magnitude. The results therefore
-do not support a claim that this strategy outperformed the benchmark.
+9 passed
 
-Generated outputs include:
+Backtest Results
 
--   `data/ccb_601939_signals.csv`
--   `data/ccb_601939_backtest.csv`
--   `data/ccb_601939_performance.csv`
--   `data/equity_curve.png`
+The following results were obtained from the current local backtest:
 
-## 8. Limitations and possible improvements
+Metric	Dual MA Strategy	Buy and Hold
+Cumulative Return	28.95%	109.06%
+Annualized Return	7.20%	22.33%
+Annualized Volatility	16.22%	19.89%
+Sharpe Ratio	0.51	1.11
+Maximum Drawdown	-21.11%	-16.36%
 
-1.  Add realistic transaction costs, stamp duty and slippage.
-2.  Compare unadjusted and adjusted-price workflows and document
-    corporate-action treatment.
-3.  Add parameter sensitivity tests for moving-average windows.
-4.  Use out-of-sample or walk-forward evaluation to reduce overfitting
-    risk.
-5.  Add benchmark and risk-free-rate assumptions explicitly to the
-    Sharpe calculation.
-6.  Expand tests to cover edge cases, invalid data and transaction
-    accounting.
-7.  Consider multiple securities and portfolio-level position sizing.
+Result Interpretation
 
-## 9. Development and AI assistance disclosure
+During the current sample period, the dual moving-average strategy underperformed the buy-and-hold benchmark in cumulative return and annualized return.
 
-AI tools were used to assist with code drafting, debugging,
-documentation and workflow guidance. The project owner should be
-prepared to explain the code, assumptions, test cases and observed
-results independently during review or interview.
+Its Sharpe ratio was also lower, while its maximum drawdown was larger in magnitude.
 
-## 10. Submission materials checklist
+Therefore, the current results do not demonstrate that the dual moving-average strategy outperformed the benchmark.
 
-Complete these items before final submission:
+This comparison highlights the importance of evaluating both returns and risks when studying quantitative trading strategies.
 
--   [ ] Confirm the exact recruitment channel / platform name: **to be
-    filled in**.
--   [ ] Confirm the final GitHub repository URL and visibility.
--   [ ] Include the final source code and locally reproducible
-    data/output files.
--   [ ] Record a real IDE debugging walkthrough covering environment
-    setup, key strategy logic and result generation.
--   [ ] Upload the recording to the requested platform and add its share
-    link: **to be filled in**.
--   [ ] Add the final resume and any required application details.
--   [ ] Confirm that the recipient can access the repository, data and
-    recording.
+Generated Outputs
 
-------------------------------------------------------------------------
+The main generated files include:
 
-Document status: prepared from the current project context and reported
-successful local test run. Recheck generated files and figures before
-final submission.
+* data/ccb_601939_ma.csv
+* data/ccb_601939_signals.csv
+* data/ccb_601939_backtest.csv
+* data/ccb_601939_returns.csv
+* data/ccb_601939_performance.csv
+* data/equity_curve.png
+
+8. Limitations and Future Improvements
+
+The current implementation has several limitations:
+
+1. Transaction costs, stamp duty and slippage are not included.
+2. Dividend reinvestment and corporate actions are not modeled.
+3. The research currently focuses on one stock.
+4. Parameter sensitivity analysis has not yet been completed.
+5. Out-of-sample and walk-forward testing have not yet been implemented.
+6. Further testing of edge cases and transaction accounting is needed.
+
+Possible future improvements include:
+
+* Adding realistic transaction costs.
+* Comparing adjusted and unadjusted price data.
+* Testing different moving-average parameter combinations.
+* Conducting out-of-sample and walk-forward evaluation.
+* Extending the research to multiple securities.
+* Improving portfolio-level position sizing and risk management.
+
+9. Development and AI Assistance Disclosure
+
+AI tools were used to assist with code drafting, debugging, documentation and workflow guidance.
+
+The project owner should be able to explain the core implementation, trading assumptions, test cases and observed results independently during technical review or an interview.
+
+10. Submission Materials Checklist
+
+* [x]	Project source code organized.
+* [x]	Historical data and generated result files prepared.
+* [x]	Project documentation prepared.
+* [x]	Source notes prepared.
+* [x]	Automated tests completed successfully.
+* [x]	GitHub repository synchronized.
+* [ ]	Record an IDE debugging walkthrough covering environment setup, key strategy logic and result generation.
+* [ ]	Upload the recording and add its share link.
+* [ ]	Include the final resume and required application materials.
+* [ ]	Verify that the recipient can access the repository, data and recording.
+
+⸻
+
+Document Status: Prepared based on the current local project structure, dataset and reported successful test run. Re-run the workflow and verify generated outputs before final submission.
